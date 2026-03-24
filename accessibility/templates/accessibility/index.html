@@ -1,0 +1,243 @@
+<!-- accessibility/templates/accessibility/index.html -->
+<!doctype html>
+<html lang="en">
+  <head>
+    {% load static %}
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <title>Web Accessibility Checker</title>
+
+    <style>
+      body {
+        background-color: #f8f9fa;
+        font-family: Arial, sans-serif;
+      }
+
+      canvas {
+        min-height: 300px;
+      }
+
+      .container {
+        margin-top: 50px;
+        padding: 30px;
+        background-color: #ffffff;
+        border-radius: 8px;
+        box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);
+      }
+
+      .header {
+        font-size: 2.5rem;
+        font-weight: bold;
+        text-align: center;
+        margin-bottom: 30px;
+      }
+
+      .results-section {
+        margin-top: 40px;
+      }
+
+      .result-box {
+        background-color: #e9ecef;
+        padding: 15px;
+        border-radius: 5px;
+        box-shadow: 0px 2px 4px rgba(0, 0, 0, 0.1);
+      }
+
+      .error {
+        color: #e74a3b;
+        font-weight: bold;
+      }
+
+      .warning {
+        color: #f39c12;
+        font-weight: bold;
+      }
+
+      .btn-check {
+        background-color: #007bff;
+        color: white;
+        border: none;
+      }
+
+      .btn-check:hover {
+        background-color: #0056b3;
+      }
+
+      .btn-lg-custom {
+        width: 100%;
+        padding: 15px;
+        font-size: 18px;
+        font-weight: bold;
+      }
+
+      /* NEW: Score color styling */
+      .score-good {
+        background-color: #28a745;
+      }
+
+      .score-medium {
+        background-color: #ffc107;
+        color: black;
+      }
+
+      .score-bad {
+        background-color: #dc3545;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="container">
+      <div class="header">Web Accessibility Checker</div>
+
+      <!-- NEW: History Button -->
+      <a href="/history/" class="btn btn-secondary mb-3">View History</a>
+
+      <!-- Form to Enter URL and Submit -->
+      <form method="POST" class="mb-4">
+        {% csrf_token %}
+        <div class="mb-3">
+          <label for="url" class="form-label">Enter a URL:</label>
+          <input
+            type="text"
+            id="url"
+            name="url"
+            class="form-control"
+            required
+            placeholder="https://example.com"
+          />
+        </div>
+        <button type="submit" class="btn btn-check btn-lg-custom">
+          Check Accessibility
+        </button>
+      </form>
+
+      <!-- Display Results if URL is Provided -->
+      {% if url %}
+      <div class="results-section">
+        <h2>Results for: <a href="{{ url }}" target="_blank">{{ url }}</a></h2>
+
+        <div class="result-box border-start border-5 border-primary">
+          <h5 class="error">Errors: {{ errors }}</h5>
+          <h5 class="warning">Warnings: {{ warnings }}</h5>
+
+          <!-- UPDATED: Dynamic Score Color -->
+          <h4 class="mt-3">
+            Accessibility Score:
+            <span
+              class="badge {% if score >= 80 %} score-good {% elif score >= 50 %} score-medium {% else %} score-bad {% endif %}"
+            >
+              {{ score }}/100
+            </span>
+          </h4>
+        </div>
+
+        <!-- NEW: Chart -->
+        <div class="row mt-4">
+          <div class="col-md-6">
+            <canvas id="barChart"></canvas>
+          </div>
+          <div class="col-md-6">
+            <canvas id="lineChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Add API Source Information -->
+        <div class="mt-4">
+          <h5>API Information</h5>
+          <p>
+            This accessibility check was provided by
+            <strong>WebAIM's WAVE API</strong>.
+          </p>
+          <p>
+            For more details on accessibility issues, visit the
+            <a href="https://wave.webaim.org" target="_blank">WebAIM WAVE API</a
+            >.
+          </p>
+        </div>
+
+        {% if url %}        <div class="mt-4">
+          <h4>Error Details:</h4>
+          <p>
+            For more detailed information, you can view the full report:
+            <a
+              href="https://wave.webaim.org/report#/{{ url }}"
+              target="_blank"
+              class="btn btn-primary btn-sm"
+              >View Full Report</a
+            >
+          </p>
+        </div>
+        {% endif %}
+      </div>
+
+      {% elif error %}
+      <div class="alert alert-danger mt-4" role="alert">{{ error }}</div>
+      {% endif %}
+    </div>
+
+       <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    {% if url %}
+    <!-- ✅ Fixed: static now works -->
+    <!-- <script src="{% static 'js/index.js' %}"></script> -->
+
+    <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        const errors = Number("{{ errors|default:'0' }}") || 0;
+        const warnings = Number("{{ warnings|default:'0' }}") || 0;
+
+        const barCtx = document.getElementById("barChart");
+        if (barCtx) {
+          new Chart(barCtx, {
+            type: "bar",
+            data: {
+              labels: ["Errors", "Warnings"],
+              datasets: [
+                {
+                  label: "Accessibility Issues (Bar)",
+                  data: [errors, warnings],
+                  backgroundColor: ["#e74a3b", "#f39c12"],
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              scales: { y: { beginAtZero: true } },
+            },
+          });
+        }
+
+        const lineCtx = document.getElementById("lineChart");
+        if (lineCtx) {
+          new Chart(lineCtx, {
+            type: "line",
+            data: {
+              labels: ["Errors", "Warnings"],
+              datasets: [
+                {
+                  label: "Accessibility Issues (Line)",
+                  data: [errors, warnings],
+                  borderColor: "#007bff",
+                  backgroundColor: "rgba(0, 123, 255, 0.2)",
+                  fill: true,
+                  tension: 0.4,
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              scales: { y: { beginAtZero: true } },
+            },
+          });
+        }
+      });
+    </script>
+    {% endif %}
+  </body>
+</html>

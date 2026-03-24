@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Scan History</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+<div class="container mt-5">
+    <h2>Scan History</h2>
+
+    <div class="mb-3 text-end">
+    <a href="/download/excel/" class="btn btn-success me-2">📥 Download Excel</a>
+    <a href="/download/pdf/" class="btn btn-danger">📄 Download PDF</a>
+</div>
+
+    <table class="table table-bordered mt-4">
+        <tr>
+            <th>URL</th>
+            <th>Errors</th>
+            <th>Warnings</th>
+            <th>Score</th>
+            <th>Date</th>
+        </tr>
+
+        {% for scan in scans %}
+        <tr>
+            <td>{{ scan.url }}</td>
+            <td>{{ scan.errors }}</td>
+            <td>{{ scan.warnings }}</td>
+            <td>{{ scan.score }}</td>
+            <td>{{ scan.created_at }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+</body>
+</html>
